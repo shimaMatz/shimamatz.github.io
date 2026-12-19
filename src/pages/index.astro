@@ -1,5 +1,7 @@
 ---
 import Underwater from "../components/Underwater.astro";
+import Journal from "../components/Journal.astro";
+import Dock from "../components/Dock.astro";
 import Niwa from "../components/Niwa.astro";
 ---
 <!doctype html>
@@ -13,18 +15,18 @@ import Niwa from "../components/Niwa.astro";
   </head>
   <body>
     <main>
-      <section class="hero" aria-labelledby="name">
+      <section id="home" class="hero" aria-labelledby="name">
         <Underwater />
         <div class="signature">
           <h1 id="name">shimaMatz</h1>
           <p>Software Developer</p>
         </div>
-        <a href="#profile" class="scroll">Scroll</a>
+
       </section>
 
       <div class="content">
         <section id="profile">
-          <h2>Profile</h2>
+          <h2>About</h2>
           <div>
             <p>shimaMatzです。ソフトウェア開発をしています。</p>
             <p>バーチャルオフィス「NIWA」を開発し、社内に導入しました。現在も社内のメンバーが業務で利用しています。</p>
@@ -33,9 +35,16 @@ import Niwa from "../components/Niwa.astro";
         </section>
 
         <Niwa />
-        <footer>© shimaMatz <a href="#name">Back to top ↑</a></footer>
+        <Journal />
+        <section id="contact">
+          <h2>Contact</h2>
+          <p>面白そうな話、いつでも歓迎です。<wbr/>お気軽にご連絡ください！</p>
+          <a class="github" href="https://github.com/shimaMatz">GitHub ↗</a>
+        </section>
+        <footer>© shimaMatz <a href="#home">Back to top ↑</a></footer>
       </div>
     </main>
+    <Dock />
   </body>
 </html>
 
@@ -63,33 +72,31 @@ import Niwa from "../components/Niwa.astro";
     background: linear-gradient(transparent 35%, #00172e42 59%, #031929b0 88%, #031929);
     pointer-events: none;
   }
-  .signature, .scroll {
+  .signature {
     position: absolute;
     z-index: 1;
     left: 50%;
-    transform: translateX(-50%);
-  }
-  .signature {
-    top: 63%;
+
+    top: 60%;
     transform: translate(-50%, -50%);
     text-shadow: 0 3px 26px #00243f80;
   }
   h1 { font-size: min(18vw, 14vh, 9rem); scroll-margin-top: 100vh; }
-  .signature p, .scroll, footer {
+  .signature p, footer {
     font: 400 .68rem/1.5 "Helvetica Neue", Arial, sans-serif;
     text-transform: uppercase;
     letter-spacing: .32em;
   }
   .signature p { margin: 1.2em 0 0; white-space: nowrap; }
-  .scroll { bottom: 0; font-size: .61rem; }
-  .scroll::after {
-    content: "";
-    display: block;
-    width: 1px;
-    height: 6vh;
-    margin: 1rem auto 0;
-    background: linear-gradient(#fff, #ffffff25);
+  #contact {
+    padding: clamp(6rem,14vw,12rem) 0;
+    text-align: center;
+    background: radial-gradient(ellipse at center, #0f485a66, transparent 68%);
+    border-bottom: 1px solid #beeafa36;
   }
+  #contact h2 { font-size: clamp(4rem,10vw,8rem); margin-bottom: 1.5rem; }
+  #contact p { text-wrap: balance; }
+  @media(max-height:480px) { .signature { top: 48%; } }
   main { overflow-x: clip; }
   .content { width: min(84%, 66rem); margin: auto; }
   #profile {
@@ -101,7 +108,7 @@ import Niwa from "../components/Niwa.astro";
   h2 { font-size: clamp(2.7rem, 4.8vw, 4.3rem); }
   .content p { font-size: .94rem; line-height: 2.15; color: #c5dbe5; margin: 0 0 1.2em; }
   .github { display: inline-block; margin-top: 1.5rem; border-bottom: 1px solid; padding-bottom: .35rem; }
-  footer { display: flex; justify-content: space-between; padding: 3rem 0; letter-spacing: .14em; }
+  footer { display: flex; justify-content: space-between; padding: 3rem 0 calc(8rem + env(safe-area-inset-bottom)); letter-spacing: .14em; }
   @media (max-width: 800px) {
     #profile { grid-template-columns: 1fr; gap: 2.6rem; }
     .signature p { font-size: .6rem; }

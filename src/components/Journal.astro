@@ -1,0 +1,77 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+const photos = import.meta.glob<{default: ImageMetadata}>('../journal/{travel,food}/*.{jpg,jpeg,png,webp}', {eager:true});
+const categories = [
+  { id: 'travel', title: 'Travel', subtitle: '旅先で出会った風景' },
+  { id: 'food', title: 'Food', subtitle: '食べたものの記録' },
+];
+---
+{categories.map(({id,title,subtitle}) => {
+  const entries = Object.entries(photos).filter(([key])=>key.includes('/'+id+'/')).reverse();
+  return (
+    <section id={id} aria-label={title}>
+      <div class="heading"><h2>{title}</h2><p>{subtitle}</p></div>
+      {entries.length ? <div class="photos">
+        {entries.map(([key, {default: photo}]) => {
+          const caption = key.split('/').pop()!.replace(/^\d+_/, '').replace(/\.[^.]+$/, '');
+          return <figure><Image src={photo} alt={caption} width={Math.min(1200,photo.width)} format="webp" /><figcaption>{caption}</figcaption></figure>
+        })}
+      </div> : <svg class="art" viewBox="0 0 600 350" aria-hidden="true">
+        <defs>
+          <linearGradient id={id+'sky'} x2="0" y2="1">
+            <stop stop-color={id==='travel'?'#06233e':'#0c283a'}/>
+            <stop offset="1" stop-color={id==='travel'?'#41b0b4':'#af6f55'}/>
+          </linearGradient>
+          <linearGradient id={id+'sea'} x2="0" y2="1">
+            <stop stop-color="#1c7283"/><stop offset="1" stop-color="#051e33"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="350" fill={'url(#'+id+'sky)'}/>
+        {Array.from({length:62},(_,i)=><circle cx={(i*137)%600} cy={(i*i*29)%156} r={i%3*.4+.4} fill="#e1fcff" opacity={.25+i%5*.13}/>)}
+        {id==='travel' ? <>
+          <circle cx="373" cy="119" r="51" fill="#fff2cc"/>
+          <path d="M0 133 71 111 137 142 215 115 297 164 353 147 401 163 502 108 600 138V211H0Z" fill="#337e8b"/>
+          <path d="M0 103 75 143 117 138 229 188 300 200 418 184 498 142 553 136 600 85V212H0Z" fill="#11455d"/>
+          <path d="M0 140 88 169 103 183 175 201H0M600 117 550 171 435 201H600" fill="#092c43"/>
+          <path d="M0 200H600V350H0Z" fill="url(#travelsea)"/>
+          {Array.from({length:85},(_,i)=><path d={`M${(i*89)%600} ${202+(i*47)%147}h${i%29+6}`} stroke="#9ce9ed" opacity=".25"/>)}
+          {Array.from({length:30},(_,i)=><path d={`M${352+Math.sin(i*4)*i} ${202+i*4.8}h${44-i}`} stroke="#fff4c8" opacity={.8-i*.024} stroke-width="2"/>)}
+          <path d="M173 251H256L242 264H189Z" fill="#021829"/>
+          <path d="M214 245V143L177 245Z M220 245V172L250 245Z" fill="#f9ead0"/>
+          <path d="M0 271 78 288 107 318 246 350H0M600 281 521 312 454 316 421 350H600" fill="#041827"/>
+          <path d="M100 76q10-2 15 5 5-9 16-8m15-19q7 0 10 5 5-7 12-6" stroke="#b9e9ec" fill="none" stroke-width="2"/>
+        </> : <>
+          <circle cx="300" cy="175" r="140" fill="#ffce83" opacity=".14"/>
+          <path d="M0 232H600V350H0Z" fill="#112c3a"/>
+          <ellipse cx="301" cy="296" rx="197" ry="19" fill="#031a26"/>
+          <path d="M124 172Q155 298 300 298T476 172Z" fill="#063249"/>
+          <path d="M125 179Q300 287 475 179L470 195Q300 307 130 195Z" fill="#6ac6bc"/>
+          <ellipse cx="300" cy="174" rx="177" ry="62" fill="#fff2d4"/>
+          <ellipse cx="300" cy="177" rx="164" ry="51" fill="#b25430"/>
+          {Array.from({length:9},(_,i)=><path d={`M${175+i*6} ${171+i*4}q50 -41 100 -8t113 -4`} stroke="#f9c575" stroke-width="4" fill="none"/>)}
+          <path d="M172 172 147 93 197 79 231 164Z M191 158 189 77 246 74 247 158Z" fill="#123c38"/>
+          <ellipse cx="351" cy="179" rx="49" ry="32" transform="rotate(-20 351 179)" fill="#fff2cf"/>
+          <ellipse cx="356" cy="178" rx="24" ry="21" fill="#ef932d"/>
+          {Array.from({length:12},(_,i)=><circle cx={239+i*19%65} cy={130+i*13%34} r="7" fill="none" stroke="#8ac680" stroke-width="5"/>)}
+          <path d="M394 156 546 37M413 164 566 65" stroke="#f7bc7a" stroke-width="7" stroke-linecap="round"/>
+          <path d="M277 101c-33-30 29-39 0-67M316 111c-28-31 28-36 5-68M354 102c-16-23 17-24 7-43" fill="none" stroke="#ffebcc" opacity=".6" stroke-width="4" stroke-linecap="round"/>
+        </>}
+      </svg>}
+    </section>
+  )
+})}
+<style>
+  section { padding: clamp(4rem, 8vw, 7rem) 0; display: grid; grid-template-columns: 36% 64%; align-items: center; border-bottom: 1px solid #beeafa36; }
+  #food { grid-template-columns: 64% 36%; }
+  #food .heading { grid-column: 2; grid-row: 1; padding-left: 22%; }
+  h2 { font: 400 clamp(3.3rem,7vw,6rem)/1 Cormorant,Georgia,serif; margin: 0; }
+  p, figcaption { color:#b5d1dc; font-size:.86rem; letter-spacing:.12em; margin:1rem 0 0; }
+  .art, img { display:block; width:100%; height:auto; border-radius:1rem; }
+  .photos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:2rem 1rem; }
+  figure { margin:0; }
+  @media(max-width:800px) {
+    section, #food { grid-template-columns: minmax(0,1fr); gap:2rem; }
+    #food .heading { grid-column:1; padding-left:0; }
+  }
+</style>
