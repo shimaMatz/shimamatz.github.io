@@ -15,7 +15,7 @@ const categories = [
       {entries.length ? <div class="photos">
         {entries.map(([key, {default: photo}]) => {
           const caption = key.split('/').pop()!.replace(/^\d+_/, '').replace(/\.[^.]+$/, '');
-          return <figure><Image src={photo} alt={caption} width={Math.min(1200,photo.width)} format="webp" /><figcaption>{caption}</figcaption></figure>
+          return <figure><Image src={photo} alt={caption} width={Math.min(1200,photo.width)} format="webp" /></figure>
         })}
       </div> : <svg class="art" viewBox="0 0 600 350" aria-hidden="true">
         <defs>
