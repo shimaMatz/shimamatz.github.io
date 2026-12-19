@@ -17,7 +17,6 @@ const paths = Object.entries(shapes).map(([code, rings]) => ({
 const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref && p.city === q.city) === i);
 ---
 <div class="atlas">
-  <div class="map-tip" aria-hidden="true"></div>
   <svg viewBox="0 0 660 540" role="group" aria-label="都道府県から写真を選択">
     <defs>
       <pattern id="grid-jp" width="100" height="100" patternUnits="userSpaceOnUse">
@@ -37,11 +36,20 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
         return <circle cx={x} cy={y} r="1.35" fill="#fff" stroke="#803710" stroke-width=".6" />;
       })}
     </g>
+    <g class="callout" aria-hidden="true" pointer-events="none">
+      <path />
+      <circle r="2.5" />
+      <text text-anchor="middle" />
+    </g>
   </svg>
 </div>
 <script>
   const atlas = document.querySelector('.atlas')!;
-  const tip = atlas.querySelector<HTMLElement>('.map-tip')!;
+  const svg = atlas.querySelector('svg')!;
+  const callout = svg.querySelector<SVGGElement>('.callout')!;
+  const leader = callout.querySelector<SVGPathElement>('path')!;
+  const pin = callout.querySelector<SVGCircleElement>('circle')!;
+  const label = callout.querySelector<SVGTextElement>('text')!;
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     atlas.classList.add('arrive');
@@ -50,19 +58,15 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   observer.observe(atlas);
   atlas.querySelectorAll<SVGPathElement>('.land').forEach(path => {
     path.addEventListener('pointerenter', e => {
-      showTip(path.dataset.pref || '');
-      moveTip(e as PointerEvent);
+      showCallout(path.dataset.pref || '', e as PointerEvent);
     });
-    path.addEventListener('pointermove', e => moveTip(e as PointerEvent));
-    path.addEventListener('pointerleave', hideTip);
+    path.addEventListener('pointermove', e => positionCallout(e as PointerEvent));
+    path.addEventListener('pointerleave', hideCallout);
     path.addEventListener('focus', () => {
-      showTip(path.dataset.pref || '');
-      const bounds = atlas.getBoundingClientRect();
-      tip.classList.add('below');
-      tip.style.left = `${bounds.width / 2}px`;
-      tip.style.top = '8px';
+      const bounds = path.getBBox();
+      showCallout(path.dataset.pref || '', undefined, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     });
-    path.addEventListener('blur', hideTip);
+    path.addEventListener('blur', hideCallout);
     path.onkeydown = e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -70,52 +74,59 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
       }
     };
   });
-  function showTip(pref: string) {
-    tip.textContent = pref;
-    tip.setAttribute('aria-hidden', 'false');
-    tip.classList.remove('visible');
-    void tip.offsetWidth;
-    tip.classList.add('visible');
+  function showCallout(pref: string, event?: PointerEvent, x?: number, y?: number) {
+    label.textContent = pref;
+    callout.setAttribute('aria-hidden', 'false');
+    callout.classList.remove('visible');
+    if (event) positionCallout(event);
+    else drawCallout(x || 0, y || 0);
+    void callout.getBBox();
+    callout.classList.add('visible');
   }
-  function moveTip(event: PointerEvent) {
-    const bounds = atlas.getBoundingClientRect();
-    const x = event.clientX - bounds.left;
-    const y = event.clientY - bounds.top;
-    const half = tip.offsetWidth / 2;
-    const left = Math.max(half + 8, Math.min(bounds.width - half - 8, x));
-    const below = y < tip.offsetHeight + 20;
-    const top = below ? Math.min(bounds.height - tip.offsetHeight - 8, y) : y - 12;
-    tip.classList.toggle('below', below);
-    tip.style.left = `${left}px`;
-    tip.style.top = `${Math.max(8, top)}px`;
+  function positionCallout(event: PointerEvent) {
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const local = point.matrixTransform(svg.getScreenCTM()!.inverse());
+    drawCallout(local.x, local.y);
   }
-  function hideTip() {
-    tip.classList.remove('visible');
-    tip.setAttribute('aria-hidden', 'true');
+  function drawCallout(x: number, y: number) {
+    const right = x < 330;
+    const end = right ? Math.min(650, x + 112) : Math.max(10, x - 112);
+    const elbowY = y < 38 ? y + 17 : y - 17;
+    leader.setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)} L${x.toFixed(1)} ${elbowY.toFixed(1)} L${end.toFixed(1)} ${elbowY.toFixed(1)}`);
+    pin.setAttribute('cx', x.toFixed(1));
+    pin.setAttribute('cy', y.toFixed(1));
+    label.setAttribute('x', ((x + end) / 2).toFixed(1));
+    label.setAttribute('y', (elbowY - 5).toFixed(1));
+  }
+  function hideCallout() {
+    callout.classList.remove('visible');
+    callout.setAttribute('aria-hidden', 'true');
   }
 </script>
 <style>
   .atlas { position:relative; background:radial-gradient(ellipse at 54% 40%,#11496155,transparent 67%); }
-  .map-tip { position:absolute; z-index:2; left:50%; top:8%; transform:translate(-50%,-120%) scale(.92); opacity:0; pointer-events:none; padding:8px 13px; border:1px solid #8ab5c5; border-radius:999px; background:#082638ed; color:#f4fbfc; font-size:13px; letter-spacing:.08em; white-space:nowrap; }
-  .map-tip::after { content:""; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:#082638ed; border-right:1px solid #8ab5c5; border-bottom:1px solid #8ab5c5; transform:translateX(-50%) rotate(45deg); }
-  .map-tip.below { transform:translate(-50%,14px) scale(.92); }
-  .map-tip.below::after { top:-6px; bottom:auto; transform:translateX(-50%) rotate(225deg); }
   svg { display:block; width:100%; overflow:visible; }
   .land { fill:url(#land-jp); stroke:#04243a; stroke-width:.8; stroke-linejoin:round; cursor:pointer; }
   .visited { fill:#ff922f; stroke:#703616; }
   .land:hover,.land:focus-visible { fill:#fff; outline:none; }
   .visited:hover,.visited:focus-visible { fill:#ffbd77; }
+  .callout { opacity:0; }
+  .callout path { fill:none; stroke:#ffad69; stroke-width:1.4; vector-effect:non-scaling-stroke; }
+  .callout circle { fill:#ffad69; stroke:#082638; stroke-width:1.5; vector-effect:non-scaling-stroke; }
+  .callout text { fill:#fff1e2; font:600 12px/1 system-ui,sans-serif; letter-spacing:.08em; paint-order:stroke; stroke:#082638; stroke-width:4px; stroke-linejoin:round; }
+  .callout.visible { opacity:1; }
   @media(prefers-reduced-motion:no-preference) {
     .arrive svg { animation:emerge 1.25s cubic-bezier(.2,.7,.22,1) backwards; }
     .land { transition:fill .25s; }
-    .map-tip.visible { animation:bubble-in .3s cubic-bezier(.2,.8,.2,1) both; }
+    .callout.visible path { stroke-dasharray:180; animation:draw-leader .36s cubic-bezier(.2,.8,.2,1) both; }
+    .callout.visible text,.callout.visible circle { animation:label-in .26s .16s ease-out both; }
     @keyframes emerge {
       from { opacity:.22; transform:translateY(12px) scale(.975); }
     }
-    @keyframes appear { from { opacity:0; } }
-    @keyframes bubble-in { from { opacity:0; transform:translate(-50%,-105%) scale(.78); } to { opacity:1; transform:translate(-50%,-120%) scale(1); } }
-    .map-tip.below.visible { animation:bubble-in-below .3s cubic-bezier(.2,.8,.2,1) both; }
-    @keyframes bubble-in-below { from { opacity:0; transform:translate(-50%,4px) scale(.78); } to { opacity:1; transform:translate(-50%,14px) scale(1); } }
+    @keyframes draw-leader { from { stroke-dashoffset:180; } to { stroke-dashoffset:0; } }
+    @keyframes label-in { from { opacity:0; } to { opacity:1; } }
   }
-  @media(prefers-reduced-motion:reduce) { .map-tip.visible { opacity:1; transform:translate(-50%,-120%); } .map-tip.below.visible { transform:translate(-50%,14px); } }
+  @media(prefers-reduced-motion:reduce) { .callout.visible { opacity:1; } }
 </style>
