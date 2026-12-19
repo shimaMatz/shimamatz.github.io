@@ -57,8 +57,10 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
     path.addEventListener('pointerleave', hideTip);
     path.addEventListener('focus', () => {
       showTip(path.dataset.pref || '');
-      tip.style.left = '50%';
-      tip.style.top = '8%';
+      const bounds = atlas.getBoundingClientRect();
+      tip.classList.add('below');
+      tip.style.left = `${bounds.width / 2}px`;
+      tip.style.top = '8px';
     });
     path.addEventListener('blur', hideTip);
     path.onkeydown = e => {
@@ -77,8 +79,15 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   }
   function moveTip(event: PointerEvent) {
     const bounds = atlas.getBoundingClientRect();
-    tip.style.left = `${event.clientX - bounds.left}px`;
-    tip.style.top = `${event.clientY - bounds.top}px`;
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const half = tip.offsetWidth / 2;
+    const left = Math.max(half + 8, Math.min(bounds.width - half - 8, x));
+    const below = y < tip.offsetHeight + 20;
+    const top = below ? Math.min(bounds.height - tip.offsetHeight - 8, y) : y - 12;
+    tip.classList.toggle('below', below);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
   }
   function hideTip() {
     tip.classList.remove('visible');
@@ -89,6 +98,8 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   .atlas { position:relative; background:radial-gradient(ellipse at 54% 40%,#11496155,transparent 67%); }
   .map-tip { position:absolute; z-index:2; left:50%; top:8%; transform:translate(-50%,-120%) scale(.92); opacity:0; pointer-events:none; padding:8px 13px; border:1px solid #8ab5c5; border-radius:999px; background:#082638ed; color:#f4fbfc; font-size:13px; letter-spacing:.08em; white-space:nowrap; }
   .map-tip::after { content:""; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:#082638ed; border-right:1px solid #8ab5c5; border-bottom:1px solid #8ab5c5; transform:translateX(-50%) rotate(45deg); }
+  .map-tip.below { transform:translate(-50%,14px) scale(.92); }
+  .map-tip.below::after { top:-6px; bottom:auto; transform:translateX(-50%) rotate(225deg); }
   svg { display:block; width:100%; overflow:visible; }
   .land { fill:url(#land-jp); stroke:#04243a; stroke-width:.8; stroke-linejoin:round; cursor:pointer; }
   .visited { fill:#ff922f; stroke:#703616; }
@@ -103,6 +114,8 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
     }
     @keyframes appear { from { opacity:0; } }
     @keyframes bubble-in { from { opacity:0; transform:translate(-50%,-105%) scale(.78); } to { opacity:1; transform:translate(-50%,-120%) scale(1); } }
+    .map-tip.below.visible { animation:bubble-in-below .3s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes bubble-in-below { from { opacity:0; transform:translate(-50%,4px) scale(.78); } to { opacity:1; transform:translate(-50%,14px) scale(1); } }
   }
-  @media(prefers-reduced-motion:reduce) { .map-tip.visible { opacity:1; transform:translate(-50%,-120%); } }
+  @media(prefers-reduced-motion:reduce) { .map-tip.visible { opacity:1; transform:translate(-50%,-120%); } .map-tip.below.visible { transform:translate(-50%,14px); } }
 </style>
