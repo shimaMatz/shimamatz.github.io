@@ -1,0 +1,21 @@
+{
+  "name": "shimamatz-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "6.4.8",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.9",
+    "@types/node": "24.10.1",
+    "@types/three": "^0.187.0",
+    "typescript": "5.9.3"
+  }
+}

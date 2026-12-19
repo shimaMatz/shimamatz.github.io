@@ -1,0 +1,115 @@
+---
+import niwa from "../assets/niwa-demo.png";
+---
+<section id="work" aria-labelledby="niwa">
+  <header>
+    <span>Selected Work</span>
+    <span class="status">社内で利用中</span>
+  </header>
+  <div class="intro">
+    <div>
+      <h2 id="niwa">NIWA</h2>
+      <span class="category">Virtual Office</span>
+    </div>
+    <div>
+      <p class="lead">離れていても、ふと声をかけられる。</p>
+      <p>NIWAは、私が開発し、社内に導入したバーチャルオフィスです。アバターで集まり、「話しかけてOK」「集中」などの状態を見て、通話や画面共有を始められます。</p>
+    </div>
+  </div>
+  <figure>
+    <svg class="waves" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true">
+      {Array.from({length: 23}, (_, i) => (
+        <path d={`M0 ${55+i*7} C260 ${470-i*12} 360 ${i*8} 660 200 S1000 ${410-i*14} 1200 ${125+i*9}`} />
+      ))}
+    </svg>
+    <a href={niwa.src} aria-label="NIWAのデモ画面を原寸で開く">
+      <div class="frame">
+        <img src={niwa.src} width={niwa.width} height={niwa.height} loading="lazy"
+          alt="海を望むNIWAのデモオフィス。アバターが並ぶ執務室の右側にメンバーの在席状況が表示されている" />
+      </div>
+      <div class="caption">
+        <span>NIWA のデモオフィス</span>
+        <span class="expand">拡大する
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M9 2h5v5M14 2 9 7M7 14H2V9m0 5 5-5"/>
+          </svg>
+        </span>
+      </div>
+    </a>
+  </figure>
+</section>
+
+<style>
+  #work {
+    padding: clamp(4rem, 7vw, 7rem) 0;
+    border-bottom: 1px solid #beeafa36;
+  }
+  header, .caption, .expand, .status { display: flex; align-items: center; }
+  header, .category {
+    font: 400 .68rem/1.5 "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+    color: #a0ced6;
+  }
+  header { gap: clamp(.75rem, 2.5vw, 2rem); }
+  header::before { content: ""; order: 1; flex: 1; height: 1px; background: #beeafa36; }
+  .status { order: 2; color: #a8f0dc; gap: .65rem; font-size: .78rem; letter-spacing: .08em; }
+  .status::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 12px #69ffc5; }
+  .intro {
+    display: grid;
+    grid-template-columns: 40% 60%;
+    align-items: center;
+    margin: clamp(2.5rem, 5vw, 4.5rem) 0;
+  }
+  h2 {
+    margin: 0 0 .9rem -.04em;
+    font: 400 clamp(5rem, 10vw, 9rem)/.9 Cormorant, Georgia, serif;
+    background: linear-gradient(#fff 25%, #98d3de);
+    background-clip: text;
+    color: transparent;
+  }
+  .category { letter-spacing: .35em; }
+  p { margin: 0; color: #c5dbe5; font-size: .94rem; line-height: 2.1; }
+  .lead {
+    color: #f4fcff;
+    font: 500 clamp(1.18rem, 2vw, 1.65rem)/1.65 "Hiragino Mincho ProN", "Yu Mincho", serif;
+    margin-bottom: 1rem;
+    text-wrap: balance;
+  }
+  figure { margin: 0; position: relative; isolation: isolate; }
+  figure::before, .waves {
+    position: absolute;
+    content: "";
+    z-index: -1;
+    width: 100vw;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 0;
+    height: 100%;
+    pointer-events: none;
+  }
+  figure::before { background: radial-gradient(ellipse at 50% 42%, #10889780, transparent 72%); }
+  .waves { fill: none; stroke: #69cfd33b; stroke-width: .65; }
+  a { display: block; text-decoration: none; color: #b5d1dc; cursor: zoom-in; }
+  .frame {
+    padding: clamp(.35rem, 1.15vw, 1rem);
+    border: 1px solid #a5e9ff4a;
+    background: linear-gradient(135deg, #b6f8ff22, #75c6db08);
+    border-radius: clamp(.8rem, 2vw, 1.5rem);
+    box-shadow: 0 2rem 5rem #0004;
+  }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: contain; border-radius: clamp(.45rem, 1vw, .7rem); }
+  .caption { justify-content: space-between; margin-top: 1.2rem; letter-spacing: .07em; font-size: .78rem; }
+  .expand { gap: .5rem; color: #99dfeb; }
+  a:hover .frame { border-color: #a5e9ffab; }
+  @media (max-width: 800px) {
+    .intro { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .intro > :first-child { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+    h2 { font-size: 17vw; margin-bottom: 0; }
+    .category, header { font-size: .59rem; letter-spacing: .18em; }
+    p { font-size: .89rem; }
+    .status, .caption { font-size: .72rem; }
+    figure { margin-inline: -3vw; }
+    .lead { font-size: clamp(1rem,4.6vw,1.4rem); }
+  }
+</style>

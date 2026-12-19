@@ -1,0 +1,112 @@
+---
+import Underwater from "../components/Underwater.astro";
+import Niwa from "../components/Niwa.astro";
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#031929" />
+    <meta name="description" content="shimaMatzのポートフォリオ。開発し、社内で利用されているバーチャルオフィス「NIWA」を紹介します。" />
+    <title>shimaMatz — Portfolio</title>
+  </head>
+  <body>
+    <main>
+      <section class="hero" aria-labelledby="name">
+        <Underwater />
+        <div class="signature">
+          <h1 id="name">shimaMatz</h1>
+          <p>Software Developer</p>
+        </div>
+        <a href="#profile" class="scroll">Scroll</a>
+      </section>
+
+      <div class="content">
+        <section id="profile">
+          <h2>Profile</h2>
+          <div>
+            <p>shimaMatzです。ソフトウェア開発をしています。</p>
+            <p>バーチャルオフィス「NIWA」を開発し、社内に導入しました。現在も社内のメンバーが業務で利用しています。</p>
+            <a class="github" href="https://github.com/shimaMatz">GitHub ↗</a>
+          </div>
+        </section>
+
+        <Niwa />
+        <footer>© shimaMatz <a href="#name">Back to top ↑</a></footer>
+      </div>
+    </main>
+  </body>
+</html>
+
+<style>
+  @font-face {
+    font-family: Cormorant;
+    src: url("../fonts/cormorant.woff2") format("woff2");
+    font-display: swap;
+  }
+  body {
+    margin: 0;
+    background: #031929;
+    color: #f5fcff;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2 { margin: 0; font: 400 1em/1.1 Cormorant, Georgia, serif; }
+  a { color: inherit; text-decoration: none; transition: color .3s; }
+  a:hover { color: #92e7f1; }
+  .hero { position: relative; height: 100dvh; text-align: center; }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 35%, #00172e42 59%, #031929b0 88%, #031929);
+    pointer-events: none;
+  }
+  .signature, .scroll {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .signature {
+    top: 63%;
+    transform: translate(-50%, -50%);
+    text-shadow: 0 3px 26px #00243f80;
+  }
+  h1 { font-size: min(18vw, 14vh, 9rem); scroll-margin-top: 100vh; }
+  .signature p, .scroll, footer {
+    font: 400 .68rem/1.5 "Helvetica Neue", Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .32em;
+  }
+  .signature p { margin: 1.2em 0 0; white-space: nowrap; }
+  .scroll { bottom: 0; font-size: .61rem; }
+  .scroll::after {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 6vh;
+    margin: 1rem auto 0;
+    background: linear-gradient(#fff, #ffffff25);
+  }
+  main { overflow-x: clip; }
+  .content { width: min(84%, 66rem); margin: auto; }
+  #profile {
+    padding: clamp(5rem, 10vw, 10rem) 0;
+    display: grid;
+    grid-template-columns: 40% 60%;
+    border-bottom: 1px solid #beeafa36;
+  }
+  h2 { font-size: clamp(2.7rem, 4.8vw, 4.3rem); }
+  .content p { font-size: .94rem; line-height: 2.15; color: #c5dbe5; margin: 0 0 1.2em; }
+  .github { display: inline-block; margin-top: 1.5rem; border-bottom: 1px solid; padding-bottom: .35rem; }
+  footer { display: flex; justify-content: space-between; padding: 3rem 0; letter-spacing: .14em; }
+  @media (max-width: 800px) {
+    #profile { grid-template-columns: 1fr; gap: 2.6rem; }
+    .signature p { font-size: .6rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+</style>

@@ -1,0 +1,70 @@
+<canvas id="water" aria-label="水中から見上げる太陽と水面"></canvas>
+
+<style>
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(ellipse at 50% 22%, #efffff, #10baca 15%, #005387 45%, #00132d);
+  }
+</style>
+
+<script>
+  import * as THREE from "three";
+  import fragmentShader from "./water.glsl?raw";
+
+  const canvas = document.querySelector<HTMLCanvasElement>("#water")!;
+  const context = canvas.getContext("webgl2", { alpha: false, depth: false });
+  if (context) {
+    const renderer = new THREE.WebGLRenderer({ canvas, context });
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera();
+    const uniforms = {
+      motion: { value: 0 },
+      aspect: { value: 1 },
+    };
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0., 1.);
+        }`,
+      fragmentShader,
+    });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    plane.frustumCulled = false;
+    scene.add(plane);
+
+    new ResizeObserver(() => {
+      const { clientWidth: w, clientHeight: h } = canvas;
+      if (!w || !h) return;
+      uniforms.aspect.value = w / h;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(2400000 / (w * h))));
+      renderer.setSize(w, h, false);
+      if (reduced.matches) render(performance.now());
+    }).observe(canvas);
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    let previous = 0;
+    function render(now: number) {
+      if (previous && !reduced.matches) {
+        uniforms.motion.value += Math.min(now - previous, 100) / 1000;
+      }
+      previous = now;
+      renderer.render(scene, camera);
+    }
+    function updateAnimation() {
+      previous = 0;
+      renderer.setAnimationLoop(visible && !reduced.matches ? render : null);
+      if (visible) render(performance.now());
+    }
+    reduced.addEventListener("change", updateAnimation);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      updateAnimation();
+    }).observe(canvas);
+  }
+</script>
