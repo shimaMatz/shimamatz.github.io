@@ -3,6 +3,8 @@ import Underwater from "../components/Underwater.astro";
 import Journal from "../components/Journal.astro";
 import Dock from "../components/Dock.astro";
 import Niwa from "../components/Niwa.astro";
+import { Image } from "astro:assets";
+import avatar from "../images/avatar.webp";
 ---
 <!doctype html>
 <html lang="ja">
@@ -27,10 +29,13 @@ import Niwa from "../components/Niwa.astro";
       <div class="content">
         <section id="profile">
           <h2>About</h2>
-          <div>
-            <p>shimaMatzです。ソフトウェア開発をしています。</p>
-            <p>バーチャルオフィス「NIWA」を開発し、社内に導入しました。現在も社内のメンバーが業務で利用しています。</p>
-            <a class="github" href="https://github.com/shimaMatz">GitHub ↗</a>
+          <div class="profile-body">
+            <Image class="avatar" src={avatar} alt="shimaMatzのイラストアバター" width={120} height={120} format="webp" />
+            <div>
+              <p>shimaMatzです。ソフトウェア開発をしています。</p>
+              <p>バーチャルオフィス「NIWA」を開発し、社内に導入しました。現在も社内のメンバーが業務で利用しています。</p>
+              <a class="github" href="https://github.com/shimaMatz">GitHub ↗</a>
+            </div>
           </div>
         </section>
 
@@ -105,12 +110,16 @@ import Niwa from "../components/Niwa.astro";
     grid-template-columns: 40% 60%;
     border-bottom: 1px solid #beeafa36;
   }
+  .profile-body { display: grid; grid-template-columns: 7.5rem 1fr; align-items: start; gap: 1.5rem; }
+  .avatar { width: 7.5rem; height: 7.5rem; object-fit: cover; border-radius: 50%; border: 1px solid #beeafa55; box-shadow: 0 0 2.5rem #41b0b433; }
   h2 { font-size: clamp(2.7rem, 4.8vw, 4.3rem); }
   .content p { font-size: .94rem; line-height: 2.15; color: #c5dbe5; margin: 0 0 1.2em; }
   .github { display: inline-block; margin-top: 1.5rem; border-bottom: 1px solid; padding-bottom: .35rem; }
   footer { display: flex; justify-content: space-between; padding: 3rem 0 calc(8rem + env(safe-area-inset-bottom)); letter-spacing: .14em; }
   @media (max-width: 800px) {
     #profile { grid-template-columns: 1fr; gap: 2.6rem; }
+    .profile-body { grid-template-columns: 5.5rem 1fr; gap: 1.1rem; }
+    .avatar { width: 5.5rem; height: 5.5rem; }
     .signature p { font-size: .6rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
