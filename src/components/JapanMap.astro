@@ -1,26 +1,23 @@
 ---
-import prefectures from '../journal/japan.json';
+import shapes from '../journal/japan.json';
 
-export type Municipality = { name: string; lat: number; lon: number };
-interface Props {
-  visits: { id: string; title: string; location?: Municipality }[];
-}
-const { visits } = Astro.props;
+import { albums, places, prefectures } from '../journal/places';
 // Natural Earth 1:10m, Admin 1, JPN. Simplified coastal outlines.
 const mercator = (lat: number) => Math.asinh(Math.tan(lat * Math.PI / 180)) * 180 / Math.PI;
 const project = (lon: number, lat: number) => [
   (lon - 122) * 20, (mercator(46.5) - mercator(lat)) * 20,
 ];
-const paths = Object.entries(prefectures).map(([code, rings]) => ({
+const paths = Object.entries(shapes).map(([code, rings]) => ({
+  name: prefectures[Number(code.slice(3))-1],
   code,
   d: rings.map(ring => 'M' + ring.map(([lon, lat]) =>
     project(lon, lat).map(n => n.toFixed(1)).join(',')
   ).join(' ') + 'Z').join(''),
 }));
-const [x, y] = project(140.23, 35.53);
+const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref && p.city === q.city) === i);
 ---
 <div class="atlas">
-  <svg viewBox="0 0 660 540" role="img" aria-label="日本地図。現在地は千葉県">
+  <svg viewBox="0 0 660 540" role="group" aria-label="都道府県から写真を選択">
     <defs>
       <pattern id="grid-jp" width="100" height="100" patternUnits="userSpaceOnUse">
         <path d="M0 0H100M0 0V100" stroke="#96dbee" stroke-opacity=".12" fill="none" />
@@ -30,39 +27,63 @@ const [x, y] = project(140.23, 35.53);
       </linearGradient>
     </defs>
     <rect width="660" height="540" fill="url(#grid-jp)" />
-    {paths.map(({code,d}) => <path d={d} stroke="#062338" stroke-width=".85" stroke-linejoin="round"
-      fill={code === 'JP-12' ? '#ffb66b' : 'url(#land-jp)'} />)}
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M0 0l38 -33h36" stroke="#ffcf99" fill="none"/>
-      <circle r="14" stroke="#ffb66b" fill="#ffb66b33"/>
-      <circle r="5" fill="#ffb66b" stroke="white" stroke-width="2"/>
-      <text x="88" y="-42" fill="#ffd09c" font-size="20" letter-spacing="3">現在地</text>
-      <text x="86" y="-3" fill="#fff" font-weight="600" font-size="32">千葉県</text>
+    {paths.map(({name,d},i) => <path class:list={['land',{visited:albums.some(a=>a.pref===name)}]}
+      data-pref={name} role="button" tabindex="0" aria-label={name} aria-haspopup="dialog"
+      style={`--delay:${(47-i)*16}ms`} d={d}><title>{name}</title></path>)}
+    <g pointer-events="none">
+      {markers.map(p => {
+        const [x,y] = project(p.lon,p.lat);
+        return <circle cx={x} cy={y} r="1.35" fill="#fff" stroke="#803710" stroke-width=".6" />;
+      })}
     </g>
+    {albums.map(({pref,stops,count},i) => {
+      const [x,y] = project(stops[0].lon,stops[0].lat);
+      const offset = i === 0 ? 42 : -38 - (i-1)*52;
+      return <g class="tag" data-pref={pref} transform={`translate(${x} ${y})`}>
+        <path d={`M0 0l48 ${offset}H84`} stroke="#ffb478" fill="none" pointer-events="none"/>
+        <rect x="84" y={offset-23} width="156" height="46" rx="23" />
+        <text x="103" y={offset+8}>{pref}</text>
+        <text x="207" y={offset+7} class="count">{count}</text>
+      </g>
+    })}
   </svg>
-  {visits.map(({id, title, location}) => {
-    if (!location) return null;
-    const [left, top] = project(location.lon, location.lat);
-    return <button type="button" aria-controls={id} aria-label={location.name+'の写真を開く '+title}
-      title={location.name} style={{left:left/660*100+'%',top:top/540*100+'%'}}></button>;
-  })}
 </div>
 <script>
-  document.querySelectorAll<HTMLButtonElement>('.atlas button').forEach(pin => {
-    const row = document.getElementById(pin.getAttribute('aria-controls')!);
-    if (!(row instanceof HTMLDetailsElement)) return;
-    pin.onclick = () => {
-      row.open = true;
-      row.querySelector('summary')?.focus({preventScroll:true});
-      row.scrollIntoView({block:'start'});
+  const atlas = document.querySelector('.atlas')!;
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    atlas.classList.add('arrive');
+    observer.disconnect();
+  });
+  observer.observe(atlas);
+  atlas.querySelectorAll<SVGPathElement>('.land').forEach(path => {
+    path.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        path.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      }
     };
-    row.addEventListener('toggle', () => pin.classList.toggle('selected', row.open));
   });
 </script>
 <style>
-  .atlas { position:relative; width:min(100%,43rem); margin:auto; background:radial-gradient(ellipse,#16628144,transparent 68%); }
-  svg { display:block; width:100%; }
-  button { position:absolute; transform:translate(-50%,-50%); padding:0; width:32px; height:32px; border:0; background:none; cursor:pointer; }
-  button::before { content:""; display:block; margin:auto; width:10px; height:10px; background:#00476a; border:2px solid white; border-radius:50%; box-shadow:0 0 10px #57faff; }
-  button:is(:hover,.selected,:focus-visible)::before { background:#18dae0; }
+  .atlas { background:radial-gradient(ellipse,#16628144,transparent 70%); }
+  svg { display:block; width:100%; overflow:visible; }
+  .land { fill:url(#land-jp); stroke:#04243a; stroke-width:.8; stroke-linejoin:round; cursor:pointer; }
+  .visited { fill:#ff922f; stroke:#703616; }
+  .land:hover,.land:focus-visible { fill:#fff; filter:drop-shadow(0 0 6px #8cfaff); outline:none; }
+  .visited:hover,.visited:focus-visible { fill:#ffbd77; }
+  .tag { cursor:pointer; }
+  .tag rect { fill:#143045; stroke:#ffab62; }
+  .tag:hover rect { fill:#713d22; }
+  text { fill:#fff; font-size:23px; font-weight:600; }
+  .count { fill:#ffb678; font-size:20px; }
+  @media(prefers-reduced-motion:no-preference) {
+    .arrive .land { transform-box:fill-box; transform-origin:center; animation:surface .85s var(--delay) cubic-bezier(.18,.85,.22,1) backwards; }
+    .arrive .tag { animation:light .7s 1s backwards; }
+    @keyframes surface {
+      from { opacity:0; transform:translate(12px,45px) scale(.6) rotate(12deg); }
+      65% { opacity:1; transform:translateY(-3px); }
+    }
+    @keyframes light { from { opacity:0; filter:blur(8px); } }
+  }
 </style>
