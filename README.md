@@ -8,4 +8,11 @@ Node.js 24 で `npm ci` を実行し、`npm run dev` でローカル表示しま
 
 ## 旅と食事の写真
 
-公開用の写真を `src/journal/travel/` または `src/journal/food/` に置きます。ファイル名は `YYYYMMDD_キャプション.jpg` の形式で、日付の新しい順に表示されます。対応形式は jpg、jpeg、png、webp です。写真がない場合はイラストを表示します。元画像も公開リポジトリに入るため、位置情報や個人情報を除いた写真を使用してください。
+公開用の写真は位置情報を削除し、src/journal/travel/ または src/journal/food/ に置きます。
+Travel は src/components/Journal.astro の visits に追加し、names に拡張子を除いたファイル名を指定します。
+
+住所がある場合は市区町村を確認し、市区町村役場などの代表点を location に登録します。
+例として location: { name: "千葉県千葉市", lat: 35.608, lon: 140.106 } の形式です。
+番地や撮影地点の座標は保存しません。場所が不明なら location を省略します。
+
+地図は [Natural Earth Admin 1](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/) の日本の47都道府県を抽出し、輪郭を簡略化したものです。

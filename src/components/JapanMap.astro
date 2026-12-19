@@ -1,0 +1,68 @@
+---
+import prefectures from '../journal/japan.json';
+
+export type Municipality = { name: string; lat: number; lon: number };
+interface Props {
+  visits: { id: string; title: string; location?: Municipality }[];
+}
+const { visits } = Astro.props;
+// Natural Earth 1:10m, Admin 1, JPN. Simplified coastal outlines.
+const mercator = (lat: number) => Math.asinh(Math.tan(lat * Math.PI / 180)) * 180 / Math.PI;
+const project = (lon: number, lat: number) => [
+  (lon - 122) * 20, (mercator(46.5) - mercator(lat)) * 20,
+];
+const paths = Object.entries(prefectures).map(([code, rings]) => ({
+  code,
+  d: rings.map(ring => 'M' + ring.map(([lon, lat]) =>
+    project(lon, lat).map(n => n.toFixed(1)).join(',')
+  ).join(' ') + 'Z').join(''),
+}));
+const [x, y] = project(140.23, 35.53);
+---
+<div class="atlas">
+  <svg viewBox="0 0 660 540" role="img" aria-label="日本地図。現在地は千葉県">
+    <defs>
+      <pattern id="grid-jp" width="100" height="100" patternUnits="userSpaceOnUse">
+        <path d="M0 0H100M0 0V100" stroke="#96dbee" stroke-opacity=".12" fill="none" />
+      </pattern>
+      <linearGradient id="land-jp" gradientUnits="userSpaceOnUse" x1="120" y1="380" x2="440" y2="40">
+        <stop stop-color="#459da9"/><stop offset="1" stop-color="#acece7"/>
+      </linearGradient>
+    </defs>
+    <rect width="660" height="540" fill="url(#grid-jp)" />
+    {paths.map(({code,d}) => <path d={d} stroke="#062338" stroke-width=".85" stroke-linejoin="round"
+      fill={code === 'JP-12' ? '#ffb66b' : 'url(#land-jp)'} />)}
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M0 0l38 -33h36" stroke="#ffcf99" fill="none"/>
+      <circle r="14" stroke="#ffb66b" fill="#ffb66b33"/>
+      <circle r="5" fill="#ffb66b" stroke="white" stroke-width="2"/>
+      <text x="88" y="-42" fill="#ffd09c" font-size="20" letter-spacing="3">現在地</text>
+      <text x="86" y="-3" fill="#fff" font-weight="600" font-size="32">千葉県</text>
+    </g>
+  </svg>
+  {visits.map(({id, title, location}) => {
+    if (!location) return null;
+    const [left, top] = project(location.lon, location.lat);
+    return <button type="button" aria-controls={id} aria-label={location.name+'の写真を開く '+title}
+      title={location.name} style={{left:left/660*100+'%',top:top/540*100+'%'}}></button>;
+  })}
+</div>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.atlas button').forEach(pin => {
+    const row = document.getElementById(pin.getAttribute('aria-controls')!);
+    if (!(row instanceof HTMLDetailsElement)) return;
+    pin.onclick = () => {
+      row.open = true;
+      row.querySelector('summary')?.focus({preventScroll:true});
+      row.scrollIntoView({block:'start'});
+    };
+    row.addEventListener('toggle', () => pin.classList.toggle('selected', row.open));
+  });
+</script>
+<style>
+  .atlas { position:relative; width:min(100%,43rem); margin:auto; background:radial-gradient(ellipse,#16628144,transparent 68%); }
+  svg { display:block; width:100%; }
+  button { position:absolute; transform:translate(-50%,-50%); padding:0; width:32px; height:32px; border:0; background:none; cursor:pointer; }
+  button::before { content:""; display:block; margin:auto; width:10px; height:10px; background:#00476a; border:2px solid white; border-radius:50%; box-shadow:0 0 10px #57faff; }
+  button:is(:hover,.selected,:focus-visible)::before { background:#18dae0; }
+</style>
