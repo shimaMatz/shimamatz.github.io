@@ -7,6 +7,22 @@ const mercator = (lat: number) => Math.asinh(Math.tan(lat * Math.PI / 180)) * 18
 const project = (lon: number, lat: number) => [
   (lon - 122) * 20, (mercator(46.5) - mercator(lat)) * 20,
 ];
+// Interior point and signed diagonal length in map units. Route names into open water.
+const routes: Record<string, [number, number, number]> = {
+  北海道:[416,87,74], 青森県:[383,162,-68], 岩手県:[387,193,62], 宮城県:[379,215,58],
+  秋田県:[368,178,-68], 山形県:[362,215,-60], 福島県:[370,246,60],
+  茨城県:[365,277,56], 栃木県:[356,262,70], 群馬県:[340,267,-73], 埼玉県:[346,280,76],
+  千葉県:[363,297,54], 東京都:[346,288,66], 神奈川県:[345,294,64],
+  新潟県:[336,250,-60], 富山県:[300,265,-57], 石川県:[291,273,-55], 福井県:[285,281,-55],
+  山梨県:[330,289,72], 長野県:[321,275,-70], 岐阜県:[302,280,-66], 静岡県:[321,306,62],
+  愛知県:[305,304,68], 三重県:[286,313,72], 滋賀県:[282,299,-70], 京都府:[272,301,-68],
+  大阪府:[270,318,70], 兵庫県:[258,305,-65], 奈良県:[276,328,62], 和歌山県:[274,337,56],
+  鳥取県:[245,296,-60], 島根県:[218,298,-58], 岡山県:[235,307,-64], 広島県:[220,312,-66],
+  山口県:[191,323,-66], 徳島県:[246,332,65], 香川県:[240,324,76], 愛媛県:[218,335,70],
+  高知県:[228,338,60], 福岡県:[175,338,-58], 佐賀県:[162,346,-48], 長崎県:[166,359,-52],
+  熊本県:[178,358,56], 大分県:[190,352,62], 宮崎県:[187,366,54], 鹿児島県:[170,379,54],
+  沖縄県:[147,464,48],
+};
 const paths = Object.entries(shapes).map(([code, rings]) => ({
   name: prefectures[Number(code.slice(3))-1],
   code,
@@ -19,6 +35,11 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
 <div class="atlas">
   <svg viewBox="0 0 660 540" role="group" aria-label="都道府県から写真を選択">
     <defs>
+      <linearGradient id="leader-jp" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#ffbc7c" />
+        <stop offset=".48" stop-color="#c7e8ed" />
+        <stop offset="1" stop-color="#9cdeeb" stop-opacity=".38" />
+      </linearGradient>
       <pattern id="grid-jp" width="100" height="100" patternUnits="userSpaceOnUse">
         <path d="M0 0H100M0 0V100" stroke="#96dbee" stroke-opacity=".12" fill="none" />
       </pattern>
@@ -28,7 +49,7 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
     </defs>
     <rect width="660" height="540" fill="url(#grid-jp)" />
     {paths.map(({name,d}) => <path class:list={['land',{visited:albums.some(a=>a.pref===name)}]}
-      data-pref={name} role="button" tabindex="0" aria-label={name} aria-haspopup="dialog"
+      data-route={routes[name].join(",")} data-pref={name} role="button" tabindex="0" aria-label={name} aria-haspopup="dialog"
       d={d} />)}
     <g pointer-events="none">
       {markers.map(p => {
@@ -37,8 +58,10 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
       })}
     </g>
     <g class="callout" aria-hidden="true" pointer-events="none">
-      <path />
-      <circle r="2.5" />
+      <path class="lift" />
+      <path class="leader" pathLength="1" />
+      <circle class="ripple" r="3.2" />
+      <circle class="pin" r="3.2" />
       <text text-anchor="middle" />
     </g>
   </svg>
@@ -47,8 +70,10 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   const atlas = document.querySelector('.atlas')!;
   const svg = atlas.querySelector('svg')!;
   const callout = svg.querySelector<SVGGElement>('.callout')!;
-  const leader = callout.querySelector<SVGPathElement>('path')!;
-  const pin = callout.querySelector<SVGCircleElement>('circle')!;
+  const lift = callout.querySelector<SVGPathElement>('.lift')!;
+  const leader = callout.querySelector<SVGPathElement>('.leader')!;
+  const pin = callout.querySelector<SVGCircleElement>('.pin')!;
+  const ripple = callout.querySelector<SVGCircleElement>('.ripple')!;
   const label = callout.querySelector<SVGTextElement>('text')!;
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
@@ -57,16 +82,15 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   });
   observer.observe(atlas);
   atlas.querySelectorAll<SVGPathElement>('.land').forEach(path => {
-    path.addEventListener('pointerenter', e => {
-      showCallout(path.dataset.pref || '', e as PointerEvent);
+    path.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch') showCallout(path);
     });
-    path.addEventListener('pointermove', e => positionCallout(e as PointerEvent));
     path.addEventListener('pointerleave', hideCallout);
     path.addEventListener('focus', () => {
-      const bounds = path.getBBox();
-      showCallout(path.dataset.pref || '', undefined, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      if (path.matches(':focus-visible')) showCallout(path);
     });
     path.addEventListener('blur', hideCallout);
+    path.addEventListener('click', hideCallout);
     path.onkeydown = e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -74,35 +98,33 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
       }
     };
   });
-  function showCallout(pref: string, event?: PointerEvent, x?: number, y?: number) {
-    label.textContent = pref;
-    callout.setAttribute('aria-hidden', 'false');
+  const gradient = svg.querySelector('#leader-jp')!;
+  function showCallout(path: SVGPathElement) {
+    const [x,y,offset] = path.dataset.route!.split(',').map(Number);
+    const side = Math.sign(offset);
+    const elbow = x + offset;
+    const baseline = y + offset;
+    const width = Math.min(150, Math.abs(elbow - (side > 0 ? 650 : 10)));
+    const end = elbow + side * width;
     callout.classList.remove('visible');
-    if (event) positionCallout(event);
-    else drawCallout(x || 0, y || 0);
+    lift.setAttribute('d', path.getAttribute('d')!);
+    lift.classList.toggle('visited', path.classList.contains('visited'));
+    for (const dot of [pin, ripple]) {
+      dot.setAttribute('cx', String(x));
+      dot.setAttribute('cy', String(y));
+    }
+    gradient.setAttribute('x1', String(x));
+    gradient.setAttribute('x2', String(end));
+    leader.setAttribute('d',
+      `M${x} ${y} L${elbow-side*4} ${baseline-side*4} Q${elbow} ${baseline} ${elbow+side*6} ${baseline} H${end}`);
+    label.textContent = path.dataset.pref!;
+    label.setAttribute('x', String((elbow+end)/2));
+    label.setAttribute('y', String(baseline-12));
     void callout.getBBox();
     callout.classList.add('visible');
   }
-  function positionCallout(event: PointerEvent) {
-    const point = svg.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    const local = point.matrixTransform(svg.getScreenCTM()!.inverse());
-    drawCallout(local.x, local.y);
-  }
-  function drawCallout(x: number, y: number) {
-    const right = x < 330;
-    const end = right ? Math.min(650, x + 112) : Math.max(10, x - 112);
-    const elbowY = y < 38 ? y + 17 : y - 17;
-    leader.setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)} L${x.toFixed(1)} ${elbowY.toFixed(1)} L${end.toFixed(1)} ${elbowY.toFixed(1)}`);
-    pin.setAttribute('cx', x.toFixed(1));
-    pin.setAttribute('cy', y.toFixed(1));
-    label.setAttribute('x', ((x + end) / 2).toFixed(1));
-    label.setAttribute('y', (elbowY - 5).toFixed(1));
-  }
   function hideCallout() {
     callout.classList.remove('visible');
-    callout.setAttribute('aria-hidden', 'true');
   }
 </script>
 <style>
@@ -113,20 +135,50 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   .land:hover,.land:focus-visible { fill:#fff; outline:none; }
   .visited:hover,.visited:focus-visible { fill:#ffbd77; }
   .callout { opacity:0; }
-  .callout path { fill:none; stroke:#ffad69; stroke-width:1.4; vector-effect:non-scaling-stroke; }
-  .callout circle { fill:#ffad69; stroke:#082638; stroke-width:1.5; vector-effect:non-scaling-stroke; }
-  .callout text { fill:#fff1e2; font:600 12px/1 system-ui,sans-serif; letter-spacing:.08em; paint-order:stroke; stroke:#082638; stroke-width:4px; stroke-linejoin:round; }
+  .callout .lift {
+    fill:#fff; stroke:#04243a; stroke-width:.8; stroke-linejoin:round;
+    transform-box:fill-box; transform-origin:center;
+    filter:drop-shadow(0 0 6px #ffffffaa) drop-shadow(0 4px 8px #001b2ccc);
+  }
+  .callout .lift.visited { fill:#ffbd77; stroke:#703616; filter:drop-shadow(0 0 8px #ff9a3ccc) drop-shadow(0 4px 8px #001b2ccc); }
+  .callout .leader {
+    fill:none; stroke:url(#leader-jp); stroke-width:1.05; stroke-linecap:round;
+    filter:drop-shadow(0 1px 1px #001b2cdc);
+  }
+  .callout .pin { fill:#052134; stroke:#ffd0a1; stroke-width:1.5; }
+  .callout .ripple { fill:none; stroke:#ffd0a1; stroke-width:1.2; opacity:0; transform-box:fill-box; transform-origin:center; }
+  .callout text {
+    fill:#fff6ec; font:600 30px/1 "Hiragino Mincho ProN","Yu Mincho",serif;
+    letter-spacing:.1em; text-shadow:0 2px 8px #001c30, 0 0 2px #001c30;
+  }
+  @media(max-width:600px) {
+    .callout text { font-size:34px; letter-spacing:.04em; }
+    .callout .leader { stroke-width:1.65; }
+  }
   .callout.visible { opacity:1; }
   @media(prefers-reduced-motion:no-preference) {
     .arrive svg { animation:emerge 1.25s cubic-bezier(.2,.7,.22,1) backwards; }
     .land { transition:fill .25s; }
-    .callout.visible path { stroke-dasharray:180; animation:draw-leader .36s cubic-bezier(.2,.8,.2,1) both; }
-    .callout.visible text,.callout.visible circle { animation:label-in .26s .16s ease-out both; }
+    .callout.visible .lift { animation:lift-up .42s cubic-bezier(.3,1.6,.5,1) both; }
+    .callout.visible .ripple { animation:ripple .8s .05s ease-out both; }
+    .callout.visible .leader { stroke-dasharray:1; animation:draw-leader .5s .06s cubic-bezier(.65,0,.25,1) both; }
+    .callout.visible text { animation:label-in .38s .36s cubic-bezier(.2,.8,.2,1) both; }
     @keyframes emerge {
       from { opacity:.22; transform:translateY(12px) scale(.975); }
     }
-    @keyframes draw-leader { from { stroke-dashoffset:180; } to { stroke-dashoffset:0; } }
-    @keyframes label-in { from { opacity:0; } to { opacity:1; } }
+    @keyframes draw-leader { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+    @keyframes label-in {
+      from { opacity:0; transform:translateY(8px); filter:blur(4px); }
+      to { opacity:1; transform:translateY(0); filter:blur(0); }
+    }
+    @keyframes lift-up { from { transform:scale(1); } to { transform:scale(1.04); } }
+    @keyframes ripple {
+      from { opacity:.9; transform:scale(1); }
+      to { opacity:0; transform:scale(6); }
+    }
   }
-  @media(prefers-reduced-motion:reduce) { .callout.visible { opacity:1; } }
+  @media(prefers-reduced-motion:reduce) {
+    .callout.visible { opacity:1; }
+    .callout .lift { transform:scale(1.04); }
+  }
 </style>
