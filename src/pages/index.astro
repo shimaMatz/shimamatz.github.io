@@ -40,6 +40,13 @@ import avatar from "../images/avatar.webp";
         </section>
 
         <Niwa />
+        <section id="notes" aria-labelledby="notes-title">
+          <h2 id="notes-title">Notes</h2>
+          <div class="notes-copy">
+            <p>開発や日々の気づきを、ここに書き留めていきます。</p>
+            <span>記事を準備中です。</span>
+          </div>
+        </section>
         <Journal />
         <section id="contact">
           <h2>Contact</h2>
@@ -99,6 +106,15 @@ import avatar from "../images/avatar.webp";
     background: radial-gradient(ellipse at center, #0f485a66, transparent 68%);
     border-bottom: 1px solid #beeafa36;
   }
+  #notes {
+    padding: clamp(4rem, 8vw, 7rem) 0;
+    display: grid;
+    grid-template-columns: 36% 64%;
+    align-items: center;
+    border-bottom: 1px solid #beeafa36;
+  }
+  #notes h2 { font-size: clamp(3.3rem, 7vw, 6rem); }
+  .notes-copy span { color: #8eacba; font-size: .8rem; letter-spacing: .12em; }
   #contact h2 { font-size: clamp(4rem,10vw,8rem); margin-bottom: 1.5rem; }
   #contact p { text-wrap: balance; }
   @media(max-height:480px) { .signature { top: 48%; } }
@@ -118,6 +134,7 @@ import avatar from "../images/avatar.webp";
   footer { display: flex; justify-content: space-between; padding: 3rem 0 calc(8rem + env(safe-area-inset-bottom)); letter-spacing: .14em; }
   @media (max-width: 800px) {
     #profile { grid-template-columns: 1fr; gap: 2.6rem; }
+    #notes { grid-template-columns: 1fr; gap: 1.5rem; }
     .profile-body { grid-template-columns: 5.5rem 1fr; gap: 1.1rem; }
     .avatar { width: 5.5rem; height: 5.5rem; }
     .signature p { font-size: .6rem; }
