@@ -1,94 +1,149 @@
 ---
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
-const photos = import.meta.glob<{default: ImageMetadata}>('../journal/{travel,food}/*.{jpg,jpeg,png,webp}', {eager:true});
-const categories = [
-  { id: 'travel', title: 'Travel', subtitle: '旅先で出会った風景' },
-  { id: 'food', title: 'Food', subtitle: '食べたものの記録' },
-];
+
+const travelFiles = import.meta.glob<{default: ImageMetadata}>('../journal/travel/*.{jpg,jpeg,png,webp}', {eager:true});
+const foodFiles = import.meta.glob<{default: ImageMetadata}>('../journal/food/*.{jpg,jpeg,png,webp}', {eager:true});
+const travelPhotos = Object.entries(travelFiles).map(([key, {default: image}]) => ({
+  name: key.split('/').pop()!.replace(/\.[^.]+$/, ''), image,
+}));
+const travelGroups = [
+  { id: 'sunflower', number: '01', title: 'ひまわり畑', names: ['ひまわり畑の夏', '丘いっぱいのひまわり', '花畑を歩く', 'ひまわりの波'] },
+  { id: 'mountain', number: '02', title: '山あいの夏景色', names: ['山あいの花畑', '夏空とひまわり'] },
+].map(group => ({...group, photos: group.names.map(name => travelPhotos.find(photo => photo.name === name)).filter(Boolean)}));
+const foodPhotos = Object.entries(foodFiles).map(([key, {default: image}]) => ({
+  name: key.split('/').pop()!.replace(/\.[^.]+$/, ''), image,
+}));
 ---
-{categories.map(({id,title,subtitle}) => {
-  const entries = Object.entries(photos).filter(([key])=>key.includes('/'+id+'/')).reverse();
-  return (
-    <section id={id} aria-label={title}>
-      <div class="heading"><h2>{title}</h2><p>{subtitle}</p><button class="image-toggle" type="button" aria-pressed="false">画像を隠す</button></div>
-      {entries.length ? <div class="photos">
-        {entries.map(([key, {default: photo}]) => {
-          const caption = key.split('/').pop()!.replace(/^\d+_/, '').replace(/\.[^.]+$/, '');
-          return <figure><Image src={photo} alt={caption} width={Math.min(1200,photo.width)} format="webp" /></figure>
-        })}
-      </div> : <svg class="art" viewBox="0 0 600 350" aria-hidden="true">
+<section id="travel" class="travel-section" aria-labelledby="travel-title">
+  <div class="travel-top">
+    <div class="travel-heading">
+      <span class="eyebrow">JAPAN · DOMESTIC TRAVEL</span>
+      <h2 id="travel-title">Travel</h2>
+      <p>日本で出会った風景</p>
+      <button class="image-toggle" type="button" aria-pressed="false">画像を隠す</button>
+    </div>
+    <div class="globe-wrap" role="img" aria-label="日本列島を光で示した地球">
+      <svg class="globe" viewBox="0 0 360 360" aria-hidden="true">
         <defs>
-          <linearGradient id={id+'sky'} x2="0" y2="1">
-            <stop stop-color={id==='travel'?'#06233e':'#0c283a'}/>
-            <stop offset="1" stop-color={id==='travel'?'#41b0b4':'#af6f55'}/>
-          </linearGradient>
-          <linearGradient id={id+'sea'} x2="0" y2="1">
-            <stop stop-color="#1c7283"/><stop offset="1" stop-color="#051e33"/>
-          </linearGradient>
+          <radialGradient id="ocean" cx="38%" cy="30%" r="75%">
+            <stop offset="0" stop-color="#17445a"/><stop offset=".72" stop-color="#082b40"/><stop offset="1" stop-color="#031a2b"/>
+          </radialGradient>
+          <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.05" fill="#a9d9e6" opacity=".58"/>
+          </pattern>
+          <clipPath id="sphere"><circle cx="180" cy="180" r="142"/></clipPath>
+          <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
         </defs>
-        <rect width="600" height="350" fill={'url(#'+id+'sky)'}/>
-        {Array.from({length:62},(_,i)=><circle cx={(i*137)%600} cy={(i*i*29)%156} r={i%3*.4+.4} fill="#e1fcff" opacity={.25+i%5*.13}/>)}
-        {id==='travel' ? <>
-          <circle cx="373" cy="119" r="51" fill="#fff2cc"/>
-          <path d="M0 133 71 111 137 142 215 115 297 164 353 147 401 163 502 108 600 138V211H0Z" fill="#337e8b"/>
-          <path d="M0 103 75 143 117 138 229 188 300 200 418 184 498 142 553 136 600 85V212H0Z" fill="#11455d"/>
-          <path d="M0 140 88 169 103 183 175 201H0M600 117 550 171 435 201H600" fill="#092c43"/>
-          <path d="M0 200H600V350H0Z" fill="url(#travelsea)"/>
-          {Array.from({length:85},(_,i)=><path d={`M${(i*89)%600} ${202+(i*47)%147}h${i%29+6}`} stroke="#9ce9ed" opacity=".25"/>)}
-          {Array.from({length:30},(_,i)=><path d={`M${352+Math.sin(i*4)*i} ${202+i*4.8}h${44-i}`} stroke="#fff4c8" opacity={.8-i*.024} stroke-width="2"/>)}
-          <path d="M173 251H256L242 264H189Z" fill="#021829"/>
-          <path d="M214 245V143L177 245Z M220 245V172L250 245Z" fill="#f9ead0"/>
-          <path d="M0 271 78 288 107 318 246 350H0M600 281 521 312 454 316 421 350H600" fill="#041827"/>
-          <path d="M100 76q10-2 15 5 5-9 16-8m15-19q7 0 10 5 5-7 12-6" stroke="#b9e9ec" fill="none" stroke-width="2"/>
-        </> : <>
-          <circle cx="300" cy="175" r="140" fill="#ffce83" opacity=".14"/>
-          <path d="M0 232H600V350H0Z" fill="#112c3a"/>
-          <ellipse cx="301" cy="296" rx="197" ry="19" fill="#031a26"/>
-          <path d="M124 172Q155 298 300 298T476 172Z" fill="#063249"/>
-          <path d="M125 179Q300 287 475 179L470 195Q300 307 130 195Z" fill="#6ac6bc"/>
-          <ellipse cx="300" cy="174" rx="177" ry="62" fill="#fff2d4"/>
-          <ellipse cx="300" cy="177" rx="164" ry="51" fill="#b25430"/>
-          {Array.from({length:9},(_,i)=><path d={`M${175+i*6} ${171+i*4}q50 -41 100 -8t113 -4`} stroke="#f9c575" stroke-width="4" fill="none"/>)}
-          <path d="M172 172 147 93 197 79 231 164Z M191 158 189 77 246 74 247 158Z" fill="#123c38"/>
-          <ellipse cx="351" cy="179" rx="49" ry="32" transform="rotate(-20 351 179)" fill="#fff2cf"/>
-          <ellipse cx="356" cy="178" rx="24" ry="21" fill="#ef932d"/>
-          {Array.from({length:12},(_,i)=><circle cx={239+i*19%65} cy={130+i*13%34} r="7" fill="none" stroke="#8ac680" stroke-width="5"/>)}
-          <path d="M394 156 546 37M413 164 566 65" stroke="#f7bc7a" stroke-width="7" stroke-linecap="round"/>
-          <path d="M277 101c-33-30 29-39 0-67M316 111c-28-31 28-36 5-68M354 102c-16-23 17-24 7-43" fill="none" stroke="#ffebcc" opacity=".6" stroke-width="4" stroke-linecap="round"/>
-        </>}
-      </svg>}
-    </section>
-  )
-})}
+        <circle cx="180" cy="180" r="145" fill="#47c6d8" opacity=".16" filter="url(#glow)"/>
+        <circle cx="180" cy="180" r="142" fill="url(#ocean)"/>
+        <g clip-path="url(#sphere)">
+          <rect x="38" y="38" width="284" height="284" fill="url(#dots)"/>
+          <ellipse cx="180" cy="180" rx="99" ry="142" fill="none" stroke="#8dd2df" opacity=".17"/>
+          <ellipse cx="180" cy="180" rx="48" ry="142" fill="none" stroke="#8dd2df" opacity=".14"/>
+          <path d="M39 180h282M51 126h258M51 234h258" stroke="#8dd2df" opacity=".13"/>
+          <path d="M241 121c9-7 17-4 21 3l-6 12-10 5-1 10-9 5-8-5 2-13 7-5zM245 157c5 1 8 7 6 12l-6 8-3 13-8 7-3-7 5-12-1-11z" fill="#40b8c8" opacity=".45"/>
+          <g fill="#ffb45f" stroke="#ffe1ab" stroke-width="1.4" filter="url(#glow)">
+            <path d="M265 173c5-5 9-3 9 2 0 4-4 7-7 10-2 3-3 8-6 8-3 0-3-5-1-9 2-4 1-8 5-11z"/>
+            <path d="M260 195c4-2 7 1 6 5-1 3-4 4-6 7-2 2-3 6-5 6s-3-4-1-7c2-4 2-9 6-11z"/>
+            <ellipse cx="258" cy="217" rx="2.5" ry="4" transform="rotate(20 258 217)"/>
+            <ellipse cx="271" cy="154" rx="3" ry="5" transform="rotate(25 271 154)"/>
+          </g>
+        </g>
+        <circle cx="180" cy="180" r="142" fill="none" stroke="#58cfe0" stroke-width="1.2" opacity=".72"/>
+      </svg>
+      <span class="globe-label">日本</span>
+    </div>
+  </div>
+
+  <div class="travel-list" aria-label="日本の旅の記録">
+    {travelGroups.map(group => (
+      <details class="travel-stop" open={group.id === 'sunflower'}>
+        <summary>
+          <span class="number">{group.number}</span>
+          <span class="place">{group.title}</span>
+          <span class="country">日本</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="spot-gallery">
+          {group.photos.map(photo => photo && <Image src={photo.image} alt={photo.name} width={Math.min(1200, photo.image.width)} format="webp" loading="lazy" />)}
+        </div>
+      </details>
+    ))}
+  </div>
+</section>
+
+<section id="food" aria-label="Food">
+  <div class="heading"><h2>Food</h2><p>食べたものの記録</p><button class="image-toggle" type="button" aria-pressed="false">画像を隠す</button></div>
+  {foodPhotos.length ? <div class="photos">
+    {foodPhotos.map(photo => <figure><Image src={photo.image} alt={photo.name} width={Math.min(1200,photo.image.width)} format="webp" /></figure>)}
+  </div> : <div class="food-art" aria-hidden="true">A TABLE FOR THE ROAD</div>}
+</section>
+
 <script>
   document.querySelectorAll<HTMLButtonElement>(".image-toggle").forEach((button) => {
-    const gallery = button.closest("section")?.querySelector(".photos");
-    if (!gallery) {
-      button.hidden = true;
-      return;
-    }
+    const section = button.closest("section");
+    const foodGallery = section?.querySelector(".photos");
     button.addEventListener("click", () => {
-      const hidden = gallery.classList.toggle("images-hidden");
-      button.setAttribute("aria-pressed", String(hidden));
-      button.textContent = hidden ? "画像を表示" : "画像を隠す";
+      if (section?.id === "travel") {
+        const hidden = section.classList.toggle("images-hidden");
+        button.setAttribute("aria-pressed", String(hidden));
+        button.textContent = hidden ? "画像を表示" : "画像を隠す";
+      } else if (foodGallery) {
+        const hidden = foodGallery.classList.toggle("images-hidden");
+        button.setAttribute("aria-pressed", String(hidden));
+        button.textContent = hidden ? "画像を表示" : "画像を隠す";
+      }
     });
   });
 </script>
+
 <style>
-  section { padding: clamp(4rem, 8vw, 7rem) 0; display: grid; grid-template-columns: 36% 64%; align-items: center; border-bottom: 1px solid #beeafa36; }
-  #food { grid-template-columns: 64% 36%; }
-  #food .heading { grid-column: 2; grid-row: 1; padding-left: 22%; }
-  h2 { font: 400 clamp(3.3rem,7vw,6rem)/1 Cormorant,Georgia,serif; margin: 0; }
-  p, figcaption { color:#b5d1dc; font-size:.86rem; letter-spacing:.12em; margin:1rem 0 0; }
+  section { padding: clamp(4rem, 8vw, 7rem) 0; border-bottom: 1px solid #beeafa36; }
+  .travel-top { display:grid; grid-template-columns: 1fr 1fr; align-items:center; gap:2rem; min-height:24rem; }
+  .travel-heading { align-self:start; padding-top:2rem; }
+  .eyebrow { color:#82c5d4; font:500 .65rem/1.3 "Helvetica Neue",Arial,sans-serif; letter-spacing:.2em; }
+  h2 { font:400 clamp(3.3rem,7vw,6rem)/1 Cormorant,Georgia,serif; margin:.8rem 0 0; }
+  p { color:#b5d1dc; font-size:.86rem; letter-spacing:.12em; margin:1rem 0 0; }
   .image-toggle { margin-top:1.25rem; padding:.55rem .85rem; border:1px solid #beeafa55; border-radius:99px; background:#ffffff0b; color:#e5f4ff; font:inherit; font-size:.75rem; letter-spacing:.08em; cursor:pointer; }
   .image-toggle:hover { background:#ffffff1b; }
-  .art, img { display:block; width:100%; height:auto; border-radius:1rem; }
+  .globe-wrap { width:min(100%,22rem); justify-self:center; position:relative; display:grid; justify-items:center; }
+  .globe { width:100%; height:auto; overflow:visible; filter:drop-shadow(0 0 1.6rem #45bacb24); }
+  .globe-label { position:absolute; bottom:7%; color:#ffd29a; letter-spacing:.3em; font-size:.75rem; }
+  .travel-list { margin-top:2rem; }
+  .travel-stop { border-bottom:1px solid #beeafa36; }
+  .travel-stop:first-child { border-top:1px solid #beeafa36; }
+  .travel-stop summary { display:grid; grid-template-columns:3rem 1fr auto 1.5rem; align-items:center; gap:1rem; min-height:5.7rem; list-style:none; cursor:pointer; }
+  .travel-stop summary::-webkit-details-marker { display:none; }
+  .number { color:#8eacba; font:500 .8rem/1 "Helvetica Neue",Arial,sans-serif; letter-spacing:.08em; }
+  .place { font-size:clamp(1.3rem,3.1vw,2.15rem); font-weight:600; letter-spacing:.01em; }
+  .country { color:#9bb9c7; font-size:.82rem; letter-spacing:.12em; }
+  .chevron { width:.55rem; height:.55rem; border-right:2px solid #79d6e1; border-bottom:2px solid #79d6e1; transform:rotate(45deg); transition:transform .25s; margin:0 .25rem .3rem 0; }
+  details[open] .chevron { transform:rotate(225deg); margin-top:.4rem; }
+  .spot-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; padding:0 0 1.5rem 4rem; animation:reveal .28s ease-out; }
+  .spot-gallery img { display:block; width:100%; height:auto; border-radius:.85rem; }
+  .travel-section.images-hidden .spot-gallery { display:none; }
+  #food { padding:clamp(4rem,8vw,7rem) 0; display:grid; grid-template-columns:36% 64%; align-items:center; }
+  #food .heading { padding-right:1rem; }
+  #food h2 { margin-top:0; }
   .photos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:2rem 1rem; }
-  figure { margin:0; }
   .photos.images-hidden { display:none; }
+  figure { margin:0; }
+  .photos img { display:block; width:100%; height:auto; border-radius:1rem; }
+  .food-art { color:#79d6e1; font:400 1rem Cormorant,Georgia,serif; letter-spacing:.25em; }
+  @keyframes reveal { from { opacity:0; transform:translateY(-.5rem); } to { opacity:1; transform:translateY(0); } }
   @media(max-width:800px) {
-    section, #food { grid-template-columns: minmax(0,1fr); gap:2rem; }
-    #food .heading { grid-column:1; padding-left:0; }
+    .travel-top { grid-template-columns:1fr; gap:.5rem; min-height:0; }
+    .travel-heading { padding-top:0; }
+    .globe-wrap { width:min(74vw,20rem); }
+    .travel-list { margin-top:1.5rem; }
+    .travel-stop summary { grid-template-columns:2rem 1fr auto 1.1rem; gap:.7rem; min-height:4.8rem; }
+    .place { font-size:1.25rem; }
+    .country { font-size:.72rem; }
+    .spot-gallery { grid-template-columns:1fr; padding-left:2.7rem; }
+    #food { grid-template-columns:1fr; gap:2rem; }
   }
+  @media(prefers-reduced-motion:reduce) { .chevron { transition:none; } @keyframes reveal { from {opacity:1} to {opacity:1} } }
 </style>
