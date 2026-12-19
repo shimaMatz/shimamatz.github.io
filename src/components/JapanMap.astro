@@ -17,6 +17,11 @@ const paths = Object.entries(shapes).map(([code, rings]) => ({
 const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref && p.city === q.city) === i);
 ---
 <div class="atlas">
+  <div class="current" aria-hidden="true">
+    {Array.from({length:32},(_,i) => (
+      <span style={`left:${(i*37)%98}%;--size:${2+(i*7)%10}px;--period:${12+(i*11)%13}s;--phase:-${i*3.71}s;--drift:${(i%5-2)*17}px`}></span>
+    ))}
+  </div>
   <svg viewBox="0 0 660 540" role="group" aria-label="都道府県から写真を選択">
     <defs>
       <pattern id="grid-jp" width="100" height="100" patternUnits="userSpaceOnUse">
@@ -51,9 +56,8 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
 <script>
   const atlas = document.querySelector('.atlas')!;
   const observer = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    atlas.classList.add('arrive');
-    observer.disconnect();
+    atlas.classList.toggle('visible',entry.isIntersecting);
+    if (entry.isIntersecting) atlas.classList.add('arrive');
   });
   observer.observe(atlas);
   atlas.querySelectorAll<SVGPathElement>('.land').forEach(path => {
@@ -66,7 +70,22 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   });
 </script>
 <style>
-  .atlas { background:radial-gradient(ellipse,#16628144,transparent 70%); }
+  .atlas { position:relative; isolation:isolate; background:radial-gradient(ellipse,#16628144,transparent 70%); }
+  .current {
+    position:absolute; inset:-8% -12%; container-type:size; z-index:-1; pointer-events:none; overflow:hidden;
+    mask-image:radial-gradient(ellipse closest-side,#000 52%,transparent 100%);
+  }
+  .current::before,.current::after {
+    content:""; position:absolute; inset:-25%; transform-origin:61% 0;
+    background:repeating-conic-gradient(from 151deg at 61% -10%,transparent 0deg 4deg,#7dffff1c 6deg,transparent 10deg 13deg,#5bcfff35 14deg,transparent 16deg 23deg);
+    filter:blur(6px);
+  }
+  .current::after { transform-origin:42% 0; opacity:.55; transform:rotate(16deg); }
+  .current span {
+    position:absolute; top:100%; width:var(--size); aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle at 29% 22%,white 3%,#cffaff99 11%,transparent 28%,transparent 49%,#6ed7ff75 69%,transparent 72%);
+    box-shadow:inset 0 -1px 2px #a6faff73;
+  }
   svg { display:block; width:100%; overflow:visible; }
   .land { fill:url(#land-jp); stroke:#04243a; stroke-width:.8; stroke-linejoin:round; cursor:pointer; }
   .visited { fill:#ff922f; stroke:#703616; }
@@ -78,6 +97,21 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   text { fill:#fff; font-size:23px; font-weight:600; }
   .count { fill:#ffb678; font-size:20px; }
   @media(prefers-reduced-motion:no-preference) {
+    .current::before { animation:refract 11s ease-in-out infinite alternate; }
+    .current::after { animation:refract 17s -8s ease-in-out infinite alternate-reverse; }
+    .current span { animation:float-up var(--period) var(--phase) linear infinite; }
+    .atlas:not(.visible) .current::before,.atlas:not(.visible) .current::after,
+    .atlas:not(.visible) .current span { animation-play-state:paused; }
+    @keyframes refract {
+      from { transform:rotate(-8deg) skewX(5deg) scaleX(.86); opacity:.45; }
+      to { transform:rotate(9deg) skewX(-7deg) scaleX(1.18); opacity:.96; }
+    }
+    @keyframes float-up {
+      0% { transform:translate(0,0) scale(.55); }
+      28% { transform:translate(16px,-20cqh) scale(.7); }
+      60% { transform:translate(-9px,-56cqh) scale(.9); }
+      100% { transform:translate(var(--drift),-103cqh) scale(1.2); }
+    }
     .arrive .land { transform-box:fill-box; transform-origin:center; animation:surface .85s var(--delay) cubic-bezier(.18,.85,.22,1) backwards; }
     .arrive .tag { animation:light .7s 1s backwards; }
     @keyframes surface {
