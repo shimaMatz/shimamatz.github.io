@@ -11,7 +11,7 @@ const categories = [
   const entries = Object.entries(photos).filter(([key])=>key.includes('/'+id+'/')).reverse();
   return (
     <section id={id} aria-label={title}>
-      <div class="heading"><h2>{title}</h2><p>{subtitle}</p></div>
+      <div class="heading"><h2>{title}</h2><p>{subtitle}</p><button class="image-toggle" type="button" aria-pressed="false">画像を隠す</button></div>
       {entries.length ? <div class="photos">
         {entries.map(([key, {default: photo}]) => {
           const caption = key.split('/').pop()!.replace(/^\d+_/, '').replace(/\.[^.]+$/, '');
@@ -61,15 +61,32 @@ const categories = [
     </section>
   )
 })}
+<script>
+  document.querySelectorAll<HTMLButtonElement>(".image-toggle").forEach((button) => {
+    const gallery = button.closest("section")?.querySelector(".photos");
+    if (!gallery) {
+      button.hidden = true;
+      return;
+    }
+    button.addEventListener("click", () => {
+      const hidden = gallery.classList.toggle("images-hidden");
+      button.setAttribute("aria-pressed", String(hidden));
+      button.textContent = hidden ? "画像を表示" : "画像を隠す";
+    });
+  });
+</script>
 <style>
   section { padding: clamp(4rem, 8vw, 7rem) 0; display: grid; grid-template-columns: 36% 64%; align-items: center; border-bottom: 1px solid #beeafa36; }
   #food { grid-template-columns: 64% 36%; }
   #food .heading { grid-column: 2; grid-row: 1; padding-left: 22%; }
   h2 { font: 400 clamp(3.3rem,7vw,6rem)/1 Cormorant,Georgia,serif; margin: 0; }
   p, figcaption { color:#b5d1dc; font-size:.86rem; letter-spacing:.12em; margin:1rem 0 0; }
+  .image-toggle { margin-top:1.25rem; padding:.55rem .85rem; border:1px solid #beeafa55; border-radius:99px; background:#ffffff0b; color:#e5f4ff; font:inherit; font-size:.75rem; letter-spacing:.08em; cursor:pointer; }
+  .image-toggle:hover { background:#ffffff1b; }
   .art, img { display:block; width:100%; height:auto; border-radius:1rem; }
   .photos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:2rem 1rem; }
   figure { margin:0; }
+  .photos.images-hidden { display:none; }
   @media(max-width:800px) {
     section, #food { grid-template-columns: minmax(0,1fr); gap:2rem; }
     #food .heading { grid-column:1; padding-left:0; }
