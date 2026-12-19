@@ -12,12 +12,6 @@ const images = new Map(Object.entries(files).map(([key,file]) => [key.split('/')
     <h2 id="travel-title">Travel <i>&amp;</i> Food</h2>
   </header>
   <JapanMap />
-  <div class="index">
-    {albums.map(({pref,stops,count},i) => <button data-pref={pref} aria-haspopup="dialog">
-      <small>0{i+1}</small><strong>{pref}</strong>
-      <span>{[...new Set(stops.map(s=>s.city))].join('・')}</span><b>{count}枚</b><em>↗</em>
-    </button>)}
-  </div>
   <dialog class="album" aria-labelledby="album-title">
     <div class="bar">
       <h3 id="album-title"></h3>
@@ -110,14 +104,9 @@ const images = new Map(Object.entries(files).map(([key,file]) => [key.split('/')
   .kicker,small { font:500 .72rem/1.4 system-ui; letter-spacing:.18em; color:#87cbd8; }
   h2 { margin:1rem 0 0; font:400 clamp(4rem,7vw,6.3rem)/.95 Cormorant,Georgia,serif; }
   i,em,b { color:var(--amber); font-weight:400; }
-  p,.index span { color:#bed5de; font-size:.88rem; line-height:1.8; }
+  p { color:#bed5de; font-size:.88rem; line-height:1.8; }
   button { cursor:pointer; color:inherit; font:inherit; border:0; padding:0; background:none; }
   .filters button { border:1px solid #b5e8fa55; border-radius:2rem; padding:.7rem 1rem; font-size:.83rem; background:#092739; }
-  .index { grid-column:1/-1; margin-top:2rem; }
-  .index button { width:100%; display:grid; grid-template-columns:3rem 1fr auto auto 2rem; gap:1.5rem; align-items:center; text-align:left; padding:1.8rem 0; border-top:1px solid #beeafa36; }
-  .index button:hover strong { color:var(--amber); }
-  strong { font-size:clamp(1.25rem,3vw,2rem); }
-  em { font:normal 1.5rem system-ui; }
   :global(html:has(#travel dialog[open])) { overflow:hidden; }
   dialog { box-sizing:border-box; color:#f5fcff; padding:0; border:1px solid #bbeafa44; background:#062134; width:min(92vw,46rem); max-height:86dvh; border-radius:1.4rem; overscroll-behavior:contain; }
   dialog::backdrop { background:#00101fbc; backdrop-filter:blur(12px); }
@@ -151,9 +140,6 @@ const images = new Map(Object.entries(files).map(([key,file]) => [key.split('/')
     section { grid-template-columns:1fr; gap:1rem; }
     h2 { font-size:clamp(2.7rem,11vw,4.2rem); margin:.75rem 0 0; }
     p { margin:.25rem 0; }
-    .index { margin-top:0; }
-    .index button { grid-template-columns:2rem 1fr auto 1.5rem; gap:.35rem; padding:1rem 0; }
-    .index span { grid-column:2/-1; grid-row:2; font-size:.78rem; }
     .filters button { font-size:.76rem; padding:.6rem .8rem; }
   }
 </style>

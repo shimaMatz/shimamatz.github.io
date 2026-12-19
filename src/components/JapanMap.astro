@@ -30,7 +30,7 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
     <rect width="660" height="540" fill="url(#grid-jp)" />
     {paths.map(({name,d}) => <path class:list={['land',{visited:albums.some(a=>a.pref===name)}]}
       data-pref={name} role="button" tabindex="0" aria-label={name} aria-haspopup="dialog"
-      d={d}><title>{name}</title></path>)}
+      d={d} />)}
     <g pointer-events="none">
       {markers.map(p => {
         const [x,y] = project(p.lon,p.lat);
@@ -50,19 +50,15 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   observer.observe(atlas);
   atlas.querySelectorAll<SVGPathElement>('.land').forEach(path => {
     path.addEventListener('pointerenter', e => {
-      tip.textContent = path.dataset.pref || '';
-      tip.classList.add('visible');
-      tip.setAttribute('aria-hidden', 'false');
+      showTip(path.dataset.pref || '');
       moveTip(e as PointerEvent);
     });
     path.addEventListener('pointermove', e => moveTip(e as PointerEvent));
     path.addEventListener('pointerleave', hideTip);
     path.addEventListener('focus', () => {
-      tip.textContent = path.dataset.pref || '';
+      showTip(path.dataset.pref || '');
       tip.style.left = '50%';
       tip.style.top = '8%';
-      tip.classList.add('visible');
-      tip.setAttribute('aria-hidden', 'false');
     });
     path.addEventListener('blur', hideTip);
     path.onkeydown = e => {
@@ -72,6 +68,13 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
       }
     };
   });
+  function showTip(pref: string) {
+    tip.textContent = pref;
+    tip.setAttribute('aria-hidden', 'false');
+    tip.classList.remove('visible');
+    void tip.offsetWidth;
+    tip.classList.add('visible');
+  }
   function moveTip(event: PointerEvent) {
     const bounds = atlas.getBoundingClientRect();
     tip.style.left = `${event.clientX - bounds.left}px`;
@@ -84,8 +87,8 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
 </script>
 <style>
   .atlas { position:relative; background:radial-gradient(ellipse at 54% 40%,#11496155,transparent 67%); }
-  .map-tip { position:absolute; z-index:2; left:50%; top:8%; transform:translate(-50%,-120%); opacity:0; pointer-events:none; padding:7px 12px; border:1px solid #8ab5c5; border-radius:2px; background:#082638ed; color:#f4fbfc; font-size:13px; letter-spacing:.08em; transition:opacity .14s ease; white-space:nowrap; }
-  .map-tip.visible { opacity:1; }
+  .map-tip { position:absolute; z-index:2; left:50%; top:8%; transform:translate(-50%,-120%) scale(.92); opacity:0; pointer-events:none; padding:8px 13px; border:1px solid #8ab5c5; border-radius:999px; background:#082638ed; color:#f4fbfc; font-size:13px; letter-spacing:.08em; white-space:nowrap; }
+  .map-tip::after { content:""; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:#082638ed; border-right:1px solid #8ab5c5; border-bottom:1px solid #8ab5c5; transform:translateX(-50%) rotate(45deg); }
   svg { display:block; width:100%; overflow:visible; }
   .land { fill:url(#land-jp); stroke:#04243a; stroke-width:.8; stroke-linejoin:round; cursor:pointer; }
   .visited { fill:#ff922f; stroke:#703616; }
@@ -94,9 +97,12 @@ const markers = places.filter((p,i) => places.findIndex(q => p.pref === q.pref &
   @media(prefers-reduced-motion:no-preference) {
     .arrive svg { animation:emerge 1.25s cubic-bezier(.2,.7,.22,1) backwards; }
     .land { transition:fill .25s; }
+    .map-tip.visible { animation:bubble-in .3s cubic-bezier(.2,.8,.2,1) both; }
     @keyframes emerge {
       from { opacity:.22; transform:translateY(12px) scale(.975); }
     }
     @keyframes appear { from { opacity:0; } }
+    @keyframes bubble-in { from { opacity:0; transform:translate(-50%,-105%) scale(.78); } to { opacity:1; transform:translate(-50%,-120%) scale(1); } }
   }
+  @media(prefers-reduced-motion:reduce) { .map-tip.visible { opacity:1; transform:translate(-50%,-120%); } }
 </style>
